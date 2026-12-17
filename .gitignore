@@ -1,0 +1,16 @@
+node_modules/
+dist/
+source/*/shaders.mjs
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+*.wav
+*.mp4
+*.mov
+/films/
+/art/
+/concepts/
+/sounds/
+/index.html
