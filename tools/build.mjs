@@ -1,17 +1,49 @@
 import './pack.mjs'
-import './export-markers.mjs'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { rolldown } from 'rolldown'
+import { catalog } from '../source/iii/fx/catalog.mjs'
 
-const load = (path) => readFileSync(path, 'utf8')
-const bundle = await rolldown({ input: 'source/viewer.mjs' })
-const { output } = await bundle.generate({ format: 'iife', minify: true })
-await bundle.close()
+const read = (path) => readFileSync(path, 'utf8')
+mkdirSync('dist', { recursive: true })
+await import('./export-markers.mjs')
 
-const licenses = ['LICENSE', 'docs/Three-LICENSE.txt'].map(load).join('\n')
-const html = load('source/template.html')
-  .replace('</style>', () => load('source/style.css') + '</style>')
-  .replace('</template>', () => licenses + '</template>')
-  .replace('</script>', () => output[0].code.replaceAll('</script', '<\\/script') + '</script>')
-writeFileSync('dist/index.html', html)
-console.log('dist/index.html', Buffer.byteLength(html), 'bytes')
+async function bundle(input, format) {
+  const viewer = format === 'iife'
+  const build = await rolldown({ input, external: viewer ? [] : ['three'] })
+  try {
+    const { output } = await build.generate({ format, codeSplitting: false, minify: viewer })
+    if (output.length !== 1) throw new Error('Expected a single output for ' + input)
+    return output[0].code
+  } finally {
+    await build.close()
+  }
+}
+
+const cards = catalog
+  .map(({ id, title, index }) => {
+    const jpeg = readFileSync('source/iii/stills/' + id + '.jpg', 'base64')
+    return `<button data-id="${id}" aria-label="Play ${title}">
+    <img alt="" src="data:image/jpeg;base64,${jpeg}"><kbd>${index + 1}</kbd><b>${title}</b>
+  </button>`
+  })
+  .join('')
+const parts = {
+  switcher: read('source/collection.css'),
+  styleII: read('source/style.css'),
+  viewerII: read('source/template.html'),
+  styleIII: read('source/iii/style.css'),
+  viewerIII: read('source/iii/template.html').replace('{{cards}}', () => cards),
+  licenses: ['LICENSE', 'docs/Three-LICENSE.txt'].map(read).join('\n'),
+  script: (await bundle('source/index.mjs', 'iife')).replaceAll('</script', '<\\/script')
+}
+
+function write(path, contents) {
+  writeFileSync('dist/' + path, contents)
+  console.log(path, Buffer.byteLength(contents), 'bytes')
+}
+write(
+  'index.html',
+  read('source/index.html').replace(/{{(\w+)}}/g, (_, name) => parts[name])
+)
+write('afterstrike-ii.mjs', await bundle('source/fx/kit.mjs', 'esm'))
+write('afterstrike-iii.mjs', await bundle('source/iii/fx/kit.mjs', 'esm'))

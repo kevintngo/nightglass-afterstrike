@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { Group, Vector3 } from 'three'
-import { createAttack, catalog } from '../source/fx/index.mjs'
-import { createPlayer } from '../source/fx/player.mjs'
-import { synth } from '../source/fx/synth.mjs'
+import { createAttack, catalog, createPlayer, synth } from 'nightglass-afterstrike'
+import { createPlayer as originalPlayer } from 'nightglass-afterstrike/player'
+import { synth as originalSynth } from 'nightglass-afterstrike/synth'
+import { catalog as collectionIII } from 'nightglass-afterstrike/iii'
+import * as portableII from '../dist/afterstrike-ii.mjs'
+import * as portableIII from '../dist/afterstrike-iii.mjs'
 import shaders from '../source/fx/shaders.mjs'
 import stage from '../source/stage/shaders.mjs'
+import shadersIII from '../source/iii/fx/shaders.mjs'
+import stageIII from '../source/iii/stage/shaders.mjs'
 
 function checkSources(name, packed) {
   const path = 'source/' + name + '/glsl/'
@@ -18,18 +23,39 @@ function checkSources(name, packed) {
 }
 checkSources('fx', shaders)
 checkSources('stage', stage)
-assert.ok(existsSync('dist/index.html'))
+checkSources('iii/fx', shadersIII)
+checkSources('iii/stage', stageIII)
+
+assert.equal(createPlayer, originalPlayer)
+assert.equal(synth, originalSynth)
+assert.deepEqual(portableII.catalog, catalog)
+assert.deepEqual(portableIII.catalog, collectionIII)
+assert.equal(new Set([...catalog, ...collectionIII].map((s) => s.id)).size, 11)
+for (const kit of [portableII, portableIII]) {
+  for (const { id } of kit.catalog) {
+    const fx = kit.createAttack(id)
+    fx.seek(0.5)
+    assert.equal(fx.time, 0.5)
+    fx.dispose()
+  }
+}
 const demo = readFileSync('dist/index.html', 'utf8')
 for (const file of ['LICENSE', 'docs/Three-LICENSE.txt']) {
   assert.ok(demo.includes(readFileSync(file, 'utf8').trim()))
 }
-assert.doesNotMatch(demo, /<script [^>]*src=|<link [^>]*href=|data:video\/|data:image\/.+?;base64,/)
+assert.doesNotMatch(demo, /<script [^>]*src=|<link [^>]*href=|data:video\/|<video\b|<audio\b/)
+assert.doesNotMatch(demo, /{{[a-zA-Z]+}}|<img [^>]*src=["']https?:/)
+assert.equal(demo.match(/data:image\/jpeg;base64,/g)?.length, collectionIII.length)
+for (const set of ['ii', 'iii']) {
+  assert.ok(demo.includes('<template id="' + set + '">'))
+  assert.ok(demo.includes('href="?set=' + set + '"'))
+}
+for (const { id } of collectionIII) assert.ok(demo.includes('data-id="' + id + '"'))
 assert.equal(catalog.length, 6)
 assert.equal(
   catalog.reduce((count, spec) => count + spec.hits.length, 0),
   21
 )
-assert.equal(new Set(catalog.map((a) => a.id)).size, catalog.length)
 const eventsFile = JSON.parse(readFileSync('dist/contacts.json', 'utf8'))
 assert.equal(eventsFile.attacks.length, catalog.length)
 for (const [index, { id, hits }] of catalog.entries()) {
@@ -47,7 +73,8 @@ for (const [index, { id, hits }] of catalog.entries()) {
   }
 }
 const finite = (ar) => assert.ok(ar.every(Number.isFinite), 'found a non-finite component')
-const near = (actual, want) => assert.ok(Math.abs(actual - want) < 1e-7, actual + ' differs from ' + want)
+const near = (actual, want) =>
+  assert.ok(Math.abs(actual - want) < 1e-7, actual + ' differs from ' + want)
 assert.throws(() => createAttack('invalid'), RangeError)
 for (const spec of catalog) {
   assert.equal(spec.hits.at(-1).at, spec.hit)
@@ -117,7 +144,11 @@ for (const spec of catalog) {
     assert.ok(peak < 1 && energy / ch.length > 0.003)
     near(ch.at(-1), 0)
   }
-  console.log(spec.id, meshes.length, 'meshes · 121 sampled poses, disposal and both PCM channels passed')
+  console.log(
+    spec.id,
+    meshes.length,
+    'meshes · 121 sampled poses, disposal and both PCM channels passed'
+  )
 }
 
 const scene = new Group(),
@@ -193,4 +224,6 @@ assert.equal(events.at(-1), 'sweep')
 replaced.stop()
 player.dispose()
 assert.equal(scene.children.length, 0)
-console.log('Event ordering, all 21 contacts, transformed targets, rate, voice reuse and cancellation passed')
+console.log(
+  'Event ordering, all 21 contacts, transformed targets, rate, voice reuse and cancellation passed'
+)

@@ -1,8 +1,8 @@
 {
   "name": "nightglass-afterstrike",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Six procedural fantasy attacks for Three.js with GLSL and synthesized stereo sound.",
+  "description": "Eleven procedural Three.js attacks with editable GLSL, timed hits and synthesized stereo effects.",
   "license": "MIT",
   "author": "Kevin Ngo",
   "repository": {
@@ -11,13 +11,17 @@
   },
   "type": "module",
   "exports": {
-    ".": "./source/fx/index.mjs",
+    ".": "./source/fx/kit.mjs",
     "./player": "./source/fx/player.mjs",
     "./synth": "./source/fx/synth.mjs",
-    "./glsl/*": "./source/fx/glsl/*"
+    "./glsl/*": "./source/fx/glsl/*",
+    "./iii": "./source/iii/fx/kit.mjs",
+    "./iii/glsl/*": "./source/iii/fx/glsl/*"
   },
   "files": [
     "source/fx",
+    "source/iii/fx",
+    "docs/Afterstrike-III.md",
     "docs/Integration.md",
     "docs/Three-LICENSE.txt",
     "tools/pack.mjs"
@@ -26,7 +30,7 @@
     "prepare": "node tools/pack.mjs",
     "build": "node tools/build.mjs",
     "audio": "node tools/export-audio.mjs",
-    "test": "npm run build && npm run audio && node tools/test.mjs"
+    "test": "npm run build && npm run audio && node tools/test.mjs && node tools/test-iii.mjs"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

@@ -1,11 +1,14 @@
 node_modules/
 dist/
-source/*/shaders.mjs
+source/**/shaders.mjs
 .env
 .env.*
 !.env.example
 .DS_Store
 *.log
+*.tgz
+*.webm
+*.m4a
 *.wav
 *.mp4
 *.mov

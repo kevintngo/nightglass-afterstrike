@@ -9,8 +9,15 @@ function pack(folder) {
   const shaders = Object.fromEntries(
     files.map((file) => [file.slice(0, -5), readFileSync(new URL(file, directory), 'utf8')])
   )
-  writeFileSync(new URL('shaders.mjs', base), 'export default ' + JSON.stringify(shaders, null, 2) + '\n')
+  writeFileSync(
+    new URL('shaders.mjs', base),
+    'export default ' + JSON.stringify(shaders, null, 2) + '\n'
+  )
 }
 
-pack('fx')
-if (existsSync(new URL('../source/stage/', import.meta.url))) pack('stage')
+for (const directory of ['', 'iii/']) {
+  pack(directory + 'fx')
+  if (existsSync(new URL('../source/' + directory + 'stage/', import.meta.url))) {
+    pack(directory + 'stage')
+  }
+}

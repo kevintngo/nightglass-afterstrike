@@ -1,10 +1,16 @@
-# Integrating Afterstrike
+# Afterstrike II integration
+
+This guide covers the six original attacks from Silk Reaver to Star Manta. For the five newer attacks, see [Afterstrike III](Afterstrike-III.md).
 
 Use Three.js `0.187.0` with a Y-up scene and a local XZ ground plane. One unit means the same distance in the meshes and hit radii. The viewer uses WebGL 2 and linear HDR rendering.
 
 ## Bring in the effects
 
-From the repository root, run `npm ci`. This generates `source/fx/shaders.mjs` from the GLSL files. Copy the entire `source/fx` directory into your project, or use `npm pack` to create a local package and install the resulting `.tgz`. The package exposes `nightglass-afterstrike`, `nightglass-afterstrike/player` and `nightglass-afterstrike/synth`. Install the matching `three` version in the host project.
+Run `npm ci` at the repository root to generate `source/fx/shaders.mjs`. Your host project needs `three@0.187.0`. Choose one of these ways to bring in the effects.
+
+- **Single module.** Run `npm run build` and copy `dist/afterstrike-ii.mjs` into your game. Import `catalog`, `createAttack`, `createPlayer` and `synth` from that single file.
+- **Editable source.** Copy the full [`source/fx` directory](../source/fx), including the generated `shaders.mjs`. The examples below use this layout.
+- **Local package.** Run `npm pack` here, install the resulting `.tgz` in your project and import from `nightglass-afterstrike`. The original `nightglass-afterstrike/player`, `nightglass-afterstrike/synth` and `nightglass-afterstrike/glsl/*` paths are also available.
 
 | ID | Contacts | Final hit at normal speed | Final offset (X, Z) |
 | --- | ---: | ---: | ---: |
@@ -92,7 +98,7 @@ The attack shaders use procedural meshes, instanced attributes and uniforms. The
 
 ## Sound
 
-`synth(spec, 48000)` in [synth.mjs](../source/fx/synth.mjs) takes a catalog entry and returns two `Float32Array` channels of 240,000 samples each. The generator uses oscillators, filtered noise, grains, delays and feedback. `npm run audio` exports the same sounds as signed 16-bit stereo PCM in `dist/sounds/`. For overlapping casts, set gain and limiting on your game's audio bus.
+`synth(spec, 48000)` in [synth.mjs](../source/fx/synth.mjs) takes a catalog entry and returns two `Float32Array` channels of 240,000 samples each. The generator uses oscillators, filtered noise, grains, delays and feedback. `npm run audio` exports the same sounds as signed 16-bit stereo PCM in `dist/sounds/` alongside the other collection’s audio. For overlapping casts, set gain and limiting on your game's audio bus.
 
 ## Redistribution
 
